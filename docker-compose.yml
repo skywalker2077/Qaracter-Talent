@@ -1,0 +1,84 @@
+# ============================================
+# DOCKER COMPOSE - Qaracter Talent Flow
+# ATS System - Frontend + Backend
+# ============================================
+
+version: '3.8'
+
+services:
+  # ========================================
+  # FRONTEND - React + Vite + Nginx
+  # ========================================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qaracter-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - qaracter-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "com.qaracter.service=frontend"
+      - "com.qaracter.description=Qaracter Talent Flow - Frontend"
+
+  # ========================================
+  # BACKEND - Deno + Supabase Functions
+  # ========================================
+  backend:
+    build:
+      context: ./supabase/functions/server
+      dockerfile: Dockerfile
+    container_name: qaracter-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # ⚠️ IMPORTANTE: Configure suas credenciais Supabase aqui ou use arquivo .env
+      - SUPABASE_URL=${SUPABASE_URL:-https://your-project.supabase.co}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-your-anon-key}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-your-service-role-key}
+      - SUPABASE_DB_URL=${SUPABASE_DB_URL:-postgresql://postgres:your-password@db.your-project.supabase.co:5432/postgres}
+      - RESEND_API_KEY=${RESEND_API_KEY:-your-resend-api-key}
+      - DENO_ENV=production
+    networks:
+      - qaracter-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "deno", "eval", "const res = await fetch('http://localhost:8000/make-server-30115ddd/health'); if (res.status !== 200) Deno.exit(1);"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    labels:
+      - "com.qaracter.service=backend"
+      - "com.qaracter.description=Qaracter Talent Flow - Backend API"
+
+# ========================================
+# NETWORKS
+# ========================================
+networks:
+  qaracter-network:
+    driver: bridge
+    name: qaracter-network
+    labels:
+      - "com.qaracter.network=main"
+
+# ========================================
+# VOLUMES (opcional - para persistência)
+# ========================================
+volumes:
+  frontend-cache:
+    driver: local
+    name: qaracter-frontend-cache
+  backend-cache:
+    driver: local
+    name: qaracter-backend-cache

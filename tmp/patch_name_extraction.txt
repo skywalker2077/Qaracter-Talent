@@ -1,0 +1,46 @@
+      // SEMPRE tentar extrair nome do conteúdo (PRIORIDADE MÁXIMA)
+      console.log('[UPLOAD-RESUME] 🔵 ========== EXTRACTING NAME FROM CONTENT ==========');
+      console.log('[UPLOAD-RESUME] 🔵 Attempting to extract name from document text...');
+      const lines = extractedText.split(/[\r\n]+/).filter(l => l.trim().length > 2);
+      
+      if (lines.length > 0) {
+        console.log('[UPLOAD-RESUME] 🔵 Found', lines.length, 'lines in document');
+        
+        // Procurar por uma linha que parece ser um nome nas primeiras 10 linhas
+        for (let i = 0; i < Math.min(lines.length, 10); i++) {
+          const cleanLine = lines[i].trim();
+          const words = cleanLine.split(/\s+/);
+          
+          console.log(`[UPLOAD-RESUME] 🔵 Line ${i + 1}:`, cleanLine.substring(0, 60));
+          
+          // Validações para identificar um nome
+          const hasValidWordCount = words.length >= 2 && words.length <= 5;
+          const hasValidLength = cleanLine.length >= 5 && cleanLine.length < 60;
+          const hasNoNumbers = !/\d/.test(cleanLine);
+          const hasNoSpecialChars = !/[@#$%^&*()_+=\[\]{};':"|,.<>?\/\\]/.test(cleanLine);
+          const startsWithCapital = words.every(w => w.length > 1 && /^[A-ZÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞ]/.test(w[0]));
+          
+          const looksLikeName = hasValidWordCount && hasValidLength && hasNoNumbers && hasNoSpecialChars && startsWithCapital;
+          
+          if (looksLikeName) {
+            extractedData.name = cleanLine;
+            console.log('[UPLOAD-RESUME] 🟢 ✅ NAME FOUND IN DOCUMENT:', extractedData.name);
+            break;
+          }
+        }
+        
+        // Se não encontrou nome no documento, usar nome do arquivo (se não for genérico)
+        if (!extractedData.name && !isGenericName) {
+          const words = nameFromFile.split(/\s+/);
+          if (words.length >= 2 && words.length <= 5 && nameFromFile.length < 60) {
+            extractedData.name = nameFromFile;
+            console.log('[UPLOAD-RESUME] 🟡 Using filename as fallback:', extractedData.name);
+          } else {
+            console.log('[UPLOAD-RESUME] 🔴 Filename does not look like a valid name');
+          }
+        } else if (!extractedData.name) {
+          console.log('[UPLOAD-RESUME] 🔴 No name found - filename is generic:', nameFromFile);
+        }
+      } else {
+        console.log('[UPLOAD-RESUME] 🔴 No lines found in document');
+      }

@@ -1,0 +1,5 @@
+# Supabase Edge Functions Configuration
+
+[functions.server]
+# Desabilita autenticação obrigatória para permitir health checks públicos
+verify_jwt = false
